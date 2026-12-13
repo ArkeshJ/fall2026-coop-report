@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>From Layers to Systems — Fall 2026 Co-op Work Term Report</title>
+<meta name="claude:search" content="A scrolling portfolio-style co-op work term report for a fall geospatial and AI co-op term at a city government. It has a dark sidebar table of contents, a hero over an aerial city photo, learning goals, project write-ups, an interactive CAD-to-GIS map toggle and an animated LiDAR shape-fitting demo, plus a term comparison and extracurriculars such as hackathons. Similar to a personal portfolio site or case-study page.">
+<meta name="description" content="Fall 2026 Co-op Work Term Report — Co-op Student, Geospatial Intelligence and AI Solutions, City of Ottawa (GATS)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0F2027;
+    --ink-soft:#1B3540;
+    --paper:#EEF2EF;
+    --paper-dim:#E3E9E4;
+    --teal:#2F6E64;
+    --teal-deep:#1E4B44;
+    --flag:#E07B39;          /* fall accent (summer was #E2A63B) */
+    --flag-soft:#F4D9C4;
+    --summer:#E2A63B;
+    --line:#C7D0C9;
+    --slate:#54655F;
+    --white:#FBFCFA;
+    --cad:#0B0F12;
+
+    --display:'Space Grotesk', sans-serif;
+    --body:'Newsreader', serif;
+    --mono:'JetBrains Mono', monospace;
+
+    --nav-w:240px;
+    --edge:1px solid var(--line);
+  }
+
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    *{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; }
+  }
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:var(--body); font-size:18px; line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{ color:inherit; }
+  .skip-link{
+    position:absolute; left:-999px; background:var(--ink); color:var(--white); padding:12px 18px;
+    font-family:var(--mono); font-size:13px; z-index:200;
+  }
+  .skip-link:focus{ left:0; top:0; }
+  :focus-visible{ outline:2px solid var(--flag); outline-offset:3px; }
+
+  .eyebrow{
+    font-family:var(--mono); font-size:12.5px; letter-spacing:.09em; text-transform:uppercase;
+    color:var(--teal-deep); display:block; margin-bottom:14px;
+  }
+  h1,h2,h3{ font-family:var(--display); font-weight:600; margin:0 0 .4em; line-height:1.08; letter-spacing:-0.01em; }
+
+  /* ---------- NAV ---------- */
+  #layers-panel{
+    position:fixed; top:0; left:0; width:var(--nav-w); height:100vh;
+    background:var(--ink); color:var(--paper-dim); padding:28px 0 24px;
+    display:flex; flex-direction:column; z-index:100; border-right:1px solid rgba(255,255,255,.08);
+  }
+  .panel-head{
+    font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#9FB3AC;
+    padding:0 24px 18px; border-bottom:1px solid rgba(255,255,255,.1); margin-bottom:8px;
+  }
+  .term-switch{ display:flex; gap:6px; padding:0 24px 14px; font-family:var(--mono); font-size:10.5px; }
+  .term-switch a, .term-switch span{
+    flex:1; text-align:center; padding:6px 0; border:1px solid rgba(255,255,255,.18); text-decoration:none; color:#9FB3AC;
+  }
+  .term-switch span{ border-color:var(--flag); color:var(--white); background:rgba(224,123,57,.15); }
+  .term-switch a:hover{ border-color:var(--summer); color:var(--white); }
+  .layer-list{ list-style:none; margin:0; padding:6px 10px; overflow-y:auto; }
+  .layer-item{
+    display:flex; align-items:flex-start; gap:10px; width:100%; background:none; border:none; color:inherit;
+    font-family:var(--mono); font-size:12.5px; text-align:left; padding:9px 12px; cursor:pointer; border-radius:3px; line-height:1.3;
+  }
+  .layer-item:hover{ background:rgba(255,255,255,.06); }
+  .layer-check{ flex:0 0 auto; width:12px; height:12px; border:1.5px solid #6F857D; margin-top:2px; transition:border-color .25s, background .25s; }
+  .layer-item.active .layer-check{ border-color:var(--flag); background:var(--flag); }
+  .layer-item.active{ color:var(--white); }
+  .layer-label small{ display:block; color:#8CA098; font-size:10.5px; margin-bottom:1px; letter-spacing:.04em; }
+  .panel-foot{
+    margin-top:auto; padding:16px 24px 0; font-family:var(--mono); font-size:10.5px; color:#6F857D;
+    border-top:1px solid rgba(255,255,255,.1);
+  }
+  @media (max-width:900px){
+    #layers-panel{ width:100%; height:auto; flex-direction:row; align-items:center; padding:0; border-right:none; border-bottom:1px solid rgba(255,255,255,.08); }
+    .panel-head, .panel-foot, .term-switch{ display:none; }
+    .layer-list{ display:flex; gap:2px; padding:10px 12px; overflow-x:auto; white-space:nowrap; }
+    .layer-item{ align-items:center; padding:8px 12px; }
+    .layer-label small{ display:none; }
+  }
+
+  /* ---------- LAYOUT ---------- */
+  main{ margin-left:var(--nav-w); }
+  @media (max-width:900px){ main{ margin-left:0; margin-top:52px; } }
+  .section{
+    max-width:800px; margin:0 auto; padding:120px 32px; border-bottom:var(--edge);
+    opacity:0; transform:translateY(18px); transition:opacity .7s ease, transform .7s ease;
+  }
+  .section.in-view{ opacity:1; transform:none; }
+  @media (prefers-reduced-motion: reduce){ .section{ opacity:1; transform:none; } }
+  @media (max-width:600px){ .section{ padding:72px 22px; } }
+  .section p{ margin:0 0 1.1em; }
+  .section h2{ font-size:clamp(1.7rem,3.6vw,2.3rem); margin-bottom:.5em; }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative; min-height:100vh; display:flex; align-items:flex-end;
+    background:var(--ink); color:var(--paper); overflow:hidden; padding:32px 56px 72px;
+  }
+  @media (max-width:600px){ .hero{ padding:24px 22px 56px; } }
+  .hero-photo{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.42; filter:saturate(.6) sepia(.25) contrast(1.05); }
+  .hero-svg{ position:absolute; inset:0; width:100%; height:100%; }
+  .hero-grad{ position:absolute; inset:0; background:linear-gradient(180deg, rgba(15,32,39,.1) 0%, rgba(15,32,39,.9) 76%, var(--ink) 100%); }
+  .grid-line{ stroke:#3F8C7E; stroke-width:.6; opacity:.35; }
+  .net-edge{ stroke:var(--flag); stroke-width:1.4; fill:none; stroke-dasharray:4 6; animation:dash 26s linear infinite; }
+  .net-node{ fill:var(--flag); }
+  .net-node.pulse{ animation:pulse 3s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+  @keyframes dash{ to{ stroke-dashoffset:-400; } }
+  @keyframes pulse{ 0%,100%{ opacity:.35; } 50%{ opacity:1; } }
+  .hero-content{ position:relative; z-index:2; max-width:680px; }
+  .hero .eyebrow{ color:var(--flag); }
+  .hero h1{ font-size:clamp(2.3rem,5.4vw,3.8rem); color:var(--white); margin-bottom:.35em; }
+  .hero h1 em{ font-style:normal; color:var(--flag); }
+  .hero .lede{ font-size:1.15rem; color:#D7E2DD; max-width:54ch; margin-bottom:28px; }
+  .hero-meta{ display:flex; flex-wrap:wrap; gap:10px; font-family:var(--mono); font-size:12px; letter-spacing:.04em; }
+  .hero-meta span{ border:1px solid rgba(255,255,255,.22); padding:7px 12px; color:#C9D6D1; text-transform:uppercase; }
+  .hero-meta span.hl{ border-color:var(--flag); color:var(--white); }
+  .scroll-cue{
+    position:absolute; bottom:28px; right:40px; z-index:2; font-family:var(--mono); font-size:11px; color:#9FB3AC;
+    display:flex; flex-direction:column; align-items:center; gap:6px; text-decoration:none;
+  }
+  .scroll-cue svg{ width:14px; height:20px; }
+  @media (max-width:600px){ .scroll-cue{ display:none; } }
+
+  /* ---------- FACTS ---------- */
+  .fact-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--line); margin-top:32px; border:1px solid var(--line); }
+  @media (max-width:700px){ .fact-grid{ grid-template-columns:1fr 1fr; } }
+  .fact{ background:var(--white); padding:22px 18px; }
+  .fact strong{ display:block; font-family:var(--display); font-size:1.6rem; color:var(--teal-deep); margin-bottom:4px; }
+  .fact span{ font-family:var(--mono); font-size:11px; color:var(--slate); letter-spacing:.03em; text-transform:uppercase; }
+
+  .employer-logo{ margin:32px 0 0; display:flex; justify-content:center; border:1px solid var(--line); background:var(--white); padding:26px; }
+  .employer-logo img{ max-width:46%; height:auto; }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; margin:22px 0 0; }
+  .chips span{ font-family:var(--mono); font-size:11.5px; padding:5px 10px; border:1px solid var(--teal); color:var(--teal-deep); background:var(--white); }
+
+  /* ---------- GOALS ---------- */
+  .goal-list{ margin-top:30px; border-top:1px solid var(--line); }
+  .goal{ display:grid; grid-template-columns:110px 1fr; gap:22px; padding:24px 0; border-bottom:1px solid var(--line); }
+  @media (max-width:600px){ .goal{ grid-template-columns:1fr; gap:6px; } }
+  .goal .g-cat{ font-family:var(--mono); font-size:10.5px; letter-spacing:.07em; text-transform:uppercase; color:var(--slate); line-height:1.5; }
+  .goal .g-cat b{ display:block; color:var(--flag); font-size:12px; font-weight:600; margin-bottom:4px; }
+  .goal h3{ font-size:1.08rem; margin-bottom:6px; }
+  .goal p{ margin:0; color:var(--ink-soft); font-size:.97rem; }
+  .goal .met{
+    display:inline-block; margin-top:10px; font-family:var(--mono); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--teal-deep); border:1px solid var(--teal); padding:3px 8px; background:var(--white);
+  }
+  .goal .met.over{ color:#8A3F12; border-color:var(--flag); background:var(--flag-soft); }
+
+  /* ---------- PROJECTS ---------- */
+  .project-list{ margin-top:36px; }
+  .project{ display:grid; grid-template-columns:64px 1fr; gap:22px; padding:38px 0; border-top:1px solid var(--line); }
+  .project:last-child{ border-bottom:1px solid var(--line); }
+  @media (max-width:600px){ .project{ grid-template-columns:44px 1fr; gap:16px; } }
+  .p-icon{ width:56px; height:56px; border:1px solid var(--teal); border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--teal-deep); }
+  .project.flagship .p-icon{ border-color:var(--flag); color:var(--flag); background:var(--flag-soft); }
+  .p-icon svg{ width:28px; height:28px; stroke:currentColor; fill:none; stroke-width:1.4; }
+  @media (max-width:600px){ .p-icon{ width:40px; height:40px; } .p-icon svg{ width:20px; height:20px; } }
+  .layer-tag{ font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--flag); display:block; margin-bottom:6px; }
+  .p-body h3{ font-size:1.32rem; margin-bottom:10px; }
+  .p-body p{ color:var(--ink-soft); margin-bottom:14px; }
+  .tag-row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .tag-row span{ font-family:var(--mono); font-size:11px; color:var(--slate); border:1px solid var(--line); padding:4px 9px; background:var(--white); }
+  .flag-badge{ display:inline-block; font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; background:var(--flag); color:var(--white); padding:3px 8px; margin-left:8px; vertical-align:middle; }
+  .p-media{ margin:20px 0 0; border:1px solid var(--line); background:var(--white); }
+  .p-media img{ width:100%; display:block; }
+  figcaption{ font-family:var(--mono); font-size:11px; color:var(--slate); padding:10px 14px; border-top:1px solid var(--line); background:var(--white); }
+  figure{ margin:0; }
+  .p-media-narrow{ max-width:420px; }
+  .p-stats{ display:flex; flex-wrap:wrap; gap:0; margin:4px 0 16px; border:1px solid var(--line); background:var(--white); }
+  .p-stats div{ flex:1 1 120px; padding:12px 14px; border-right:1px solid var(--line); }
+  .p-stats div:last-child{ border-right:none; }
+  .p-stats b{ display:block; font-family:var(--display); font-size:1.25rem; color:var(--teal-deep); }
+  .p-stats span{ font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--slate); }
+
+  /* --- CAD -> GIS widget --- */
+  .cadgis{ margin:22px 0 0; border:1px solid var(--line); background:var(--white); }
+  .cadgis-bar{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .cadgis-bar .title{ font-family:var(--mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--slate); }
+  .seg{ display:inline-flex; border:1px solid var(--ink); }
+  .seg button{ font-family:var(--mono); font-size:11.5px; padding:6px 12px; border:none; background:var(--white); color:var(--ink); cursor:pointer; }
+  .seg button[aria-pressed="true"]{ background:var(--ink); color:var(--white); }
+  .cadgis-stage{ display:grid; grid-template-columns:1fr 230px; }
+  @media (max-width:700px){ .cadgis-stage{ grid-template-columns:1fr; } }
+  .cadgis-stage svg{ display:block; width:100%; height:auto; }
+  .layer-cad, .layer-gis{ transition:opacity .5s ease; }
+  .cadgis[data-view="cad"] .layer-gis{ opacity:0; pointer-events:none; }
+  .cadgis[data-view="gis"] .layer-cad{ opacity:0; pointer-events:none; }
+  .cadgis .bg-cad{ transition:opacity .5s ease; }
+  .cadgis[data-view="gis"] .bg-cad{ opacity:0; }
+  .feat{ cursor:pointer; }
+  .feat:hover, .feat.sel{ filter:drop-shadow(0 0 4px rgba(224,123,57,.9)); }
+  .attr-card{
+    background:var(--white); border-left:1px solid var(--line); font-family:var(--mono); font-size:11px; color:var(--ink);
+  }
+  @media (max-width:700px){ .attr-card{ border-left:none; border-top:1px solid var(--line); } }
+  .attr-empty{ padding:14px 12px; color:var(--slate); line-height:1.5; }
+  .attr-card.show .attr-empty{ display:none; }
+  .attr-card:not(.show) h4, .attr-card:not(.show) table{ display:none; }
+  .attr-card h4{ margin:0; padding:8px 10px; background:var(--ink); color:var(--white); font-family:var(--mono); font-size:11px; font-weight:500; letter-spacing:.05em; }
+  .attr-card table{ width:100%; border-collapse:collapse; }
+  .attr-card td{ padding:5px 10px; border-top:1px solid var(--line); vertical-align:top; }
+  .attr-card td:first-child{ color:var(--slate); width:44%; }
+  .cadgis-hint{ font-family:var(--mono); font-size:11px; color:var(--slate); padding:10px 14px; border-top:1px solid var(--line); }
+
+  /* --- LiDAR fit widget --- */
+  .fitbox{ margin:22px 0 0; border:1px solid var(--line); background:var(--ink); color:var(--paper-dim); display:grid; grid-template-columns:1.3fr 1fr; }
+  @media (max-width:600px){ .fitbox{ grid-template-columns:1fr; } }
+  .fitbox svg{ display:block; width:100%; height:auto; }
+  .fit-side{ padding:18px 18px; border-left:1px solid rgba(255,255,255,.1); font-family:var(--mono); font-size:11.5px; }
+  @media (max-width:600px){ .fit-side{ border-left:none; border-top:1px solid rgba(255,255,255,.1); } }
+  .fit-side .k{ color:#8CA098; text-transform:uppercase; letter-spacing:.07em; font-size:10px; margin-bottom:10px; display:block; }
+  .cand{ display:flex; justify-content:space-between; align-items:center; padding:7px 9px; margin-bottom:4px; border:1px solid rgba(255,255,255,.1); transition:background .3s, border-color .3s, color .3s; }
+  .cand .bar{ flex:0 0 70px; height:5px; background:rgba(255,255,255,.1); margin-left:10px; position:relative; }
+  .cand .bar i{ position:absolute; left:0; top:0; bottom:0; background:#6F857D; width:0; transition:width .5s; }
+  .cand.now{ border-color:#9FB3AC; color:var(--white); }
+  .cand.best{ border-color:var(--flag); background:rgba(224,123,57,.14); color:var(--white); }
+  .cand.best .bar i{ background:var(--flag); }
+  .fit-side button{ margin-top:12px; font-family:var(--mono); font-size:11px; background:none; border:1px solid #9FB3AC; color:var(--white); padding:6px 10px; cursor:pointer; }
+  .fitbox figcaption{ grid-column:1 / -1; background:var(--white); }
+
+  /* --- data catalog flow --- */
+  .flow{ margin:22px 0 0; border:1px solid var(--line); background:var(--white); padding:18px; }
+  .flow svg{ display:block; width:100%; height:auto; }
+  .flow text{ font-family:'JetBrains Mono', monospace; }
+  .flow-dot{ fill:var(--flag); }
+
+  /* --- feasibility --- */
+  .stop-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:6px 0 16px; }
+  @media (max-width:600px){ .stop-grid{ grid-template-columns:1fr; } }
+  .stop-card{ border:1px solid var(--line); background:var(--white); padding:16px 16px 14px; }
+  .stop-card .verdict{ font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:#8A3F12; background:var(--flag-soft); padding:3px 7px; display:inline-block; margin-bottom:8px; }
+  .stop-card h4{ font-family:var(--display); font-size:1rem; margin:0 0 6px; }
+  .stop-card p{ font-size:.92rem; margin:0; color:var(--slate); }
+
+  /* ---------- GROWTH ---------- */
+  .timeline{ margin:34px 0 10px; position:relative; }
+  .tl-months{ display:grid; grid-template-columns:repeat(8,1fr); font-family:var(--mono); font-size:10.5px; color:var(--slate); text-transform:uppercase; letter-spacing:.05em; margin-bottom:8px; }
+  .tl-track{ display:grid; grid-template-columns:repeat(8,1fr); height:10px; border:1px solid var(--line); background:var(--white); }
+  .tl-track div:nth-child(-n+4){ background:var(--summer); opacity:.75; }
+  .tl-track div:nth-child(n+5){ background:var(--flag); }
+  .tl-track div + div{ border-left:1px solid rgba(255,255,255,.6); }
+  .tl-labels{ display:grid; grid-template-columns:1fr 1fr; font-family:var(--mono); font-size:11px; margin-top:8px; }
+  .tl-labels span:last-child{ text-align:right; }
+  .compare{ display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--line); border:1px solid var(--line); margin-top:26px; }
+  @media (max-width:600px){ .compare{ grid-template-columns:1fr; } }
+  .compare > div{ background:var(--white); padding:22px 20px; }
+  .compare h3{ font-size:1.02rem; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+  .compare h3 i{ width:10px; height:10px; display:inline-block; }
+  .compare ul{ margin:0; padding:0; list-style:none; }
+  .compare li{ font-size:.95rem; padding:7px 0; border-top:1px solid var(--paper-dim); color:var(--ink-soft); }
+  .compare li b{ font-family:var(--mono); font-weight:500; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--slate); display:block; }
+  .summer-link{ display:inline-flex; align-items:center; gap:8px; margin-top:22px; font-family:var(--mono); font-size:12px; text-decoration:none; border:1px solid var(--ink); padding:9px 14px; background:var(--white); }
+  .summer-link:hover{ background:var(--ink); color:var(--white); }
+
+  /* ---------- BEYOND ---------- */
+  .beyond-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:16px; margin-top:28px; }
+  @media (max-width:600px){ .beyond-grid{ grid-template-columns:1fr; } }
+  .b-card{ background:var(--ink); color:var(--paper-dim); padding:24px 22px; display:flex; flex-direction:column; }
+  .b-card .eyebrow{ color:var(--flag); margin-bottom:10px; }
+  .b-card h3{ color:var(--white); font-size:1.12rem; margin-bottom:8px; }
+  .b-card p{ color:#C3D0CA; font-size:.94rem; margin:0 0 14px; }
+  .b-card .tag-row{ margin-top:auto; }
+  .b-card .tag-row span{ background:transparent; border-color:rgba(255,255,255,.2); color:#9FB3AC; }
+  .b-card a{ color:var(--flag); font-family:var(--mono); font-size:11.5px; }
+
+  .wins{ margin-top:22px; border:1px solid var(--line); background:var(--white); padding:22px 22px 8px; }
+  .wins h3{ font-size:1.05rem; margin-bottom:10px; }
+  .wins ul{ list-style:none; margin:0; padding:0; }
+  .wins li{ display:grid; grid-template-columns:200px 1fr; gap:16px; padding:12px 0; border-top:1px solid var(--paper-dim); font-size:.95rem; }
+  @media (max-width:600px){ .wins li{ grid-template-columns:1fr; gap:2px; } }
+  .wins li b{ font-family:var(--display); font-weight:600; color:var(--teal-deep); }
+  .wins li span{ color:var(--ink-soft); }
+
+  /* ---------- REFLECTIONS ---------- */
+  .pull{ font-family:var(--display); font-size:1.35rem; font-weight:500; color:var(--teal-deep); line-height:1.4; border-left:3px solid var(--flag); padding-left:20px; margin:0 0 1.2em; }
+  #acknowledgments{ border-bottom:none; }
+  .ack-names{ font-family:var(--mono); font-size:13px; color:var(--teal-deep); }
+  footer{
+    padding:40px 32px 60px; max-width:800px; margin:0 auto; font-family:var(--mono); font-size:11.5px; color:var(--slate);
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;
+  }
+</style>
+</head>
+<body>
+
+<a href="#top" class="skip-link">Skip to content</a>
+
+<nav id="layers-panel" aria-label="Report sections">
+  <div class="panel-head">Table of Contents</div>
+  <div class="term-switch" aria-label="Choose work term">
+    <a href="https://github.com/ArkeshJ/summer2026-coop-report" title="Summer 2026 report">Summer '26</a>
+    <span aria-current="page">Fall '26</span>
+  </div>
+  <ul class="layer-list">
+    <li><button class="layer-item" data-target="#top"><span class="layer-check"></span><span class="layer-label"><small>00</small>Intro</span></button></li>
+    <li><button class="layer-item" data-target="#employer"><span class="layer-check"></span><span class="layer-label"><small>01</small>Employer</span></button></li>
+    <li><button class="layer-item" data-target="#goals"><span class="layer-check"></span><span class="layer-label"><small>02</small>Goals</span></button></li>
+    <li><button class="layer-item" data-target="#projects"><span class="layer-check"></span><span class="layer-label"><small>03</small>The Work</span></button></li>
+    <li><button class="layer-item" data-target="#growth"><span class="layer-check"></span><span class="layer-label"><small>04</small>Term 1 → Term 2</span></button></li>
+    <li><button class="layer-item" data-target="#beyond"><span class="layer-check"></span><span class="layer-label"><small>05</small>Beyond the Desk</span></button></li>
+    <li><button class="layer-item" data-target="#reflections"><span class="layer-check"></span><span class="layer-label"><small>06</small>Reflections</span></button></li>
+    <li><button class="layer-item" data-target="#acknowledgments"><span class="layer-check"></span><span class="layer-label"><small>07</small>Thanks</span></button></li>
+  </ul>
+  <div class="panel-foot">45.4215° N, 75.6972° W<br>Ottawa, Ontario · Term 2 of 2</div>
+</nav>
+
+<main>
+
+  <!-- ================= HERO ================= -->
+  <header class="hero" id="top">
+    <img class="hero-photo" src="images/ottawa-aerial.jpg" alt="Aerial view of downtown Ottawa, with Parliament Hill and the Ottawa River" loading="eager">
+    <svg class="hero-svg" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g id="hero-grid"></g>
+      <path class="net-edge" d="M60 690 L210 560 L330 590 L420 450 L560 470 L640 320 L760 260"/>
+      <path class="net-edge" d="M210 560 L250 410 L420 450 M560 470 L600 600 M640 320 L560 180 L700 120"/>
+      <g id="hero-nodes"></g>
+    </svg>
+    <div class="hero-grad" aria-hidden="true"></div>
+    <div class="hero-content">
+      <span class="eyebrow">Co-op Work Term Report · Term 2</span>
+      <h1>From Layers to <em>Systems</em></h1>
+      <p class="lede">Last term I learned the City's map one layer at a time. This term I came back on a return offer, under a more technical title, and started building the systems underneath it: pipelines that migrate decades of legacy CAD into GIS, tools that pull live AR field data into a central catalog, and computer vision that a partner team now works from.</p>
+      <div class="hero-meta">
+        <span class="hl">Return offer</span>
+        <span>Co-op Student, Geospatial Intelligence &amp; AI Solutions</span>
+        <span>City of Ottawa · GATS</span>
+        <span>Fall 2026</span>
+      </div>
+    </div>
+    <a class="scroll-cue" href="#employer" aria-label="Scroll to next section">
+      Scroll
+      <svg viewBox="0 0 14 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 1v16M2 12l5 5 5-5"/></svg>
+    </a>
+  </header>
+
+  <!-- ================= EMPLOYER ================= -->
+  <section class="section" id="employer">
+    <span class="eyebrow">Layer 01 — The Employer</span>
+    <h2>Geospatial Analytics, Technology &amp; Solutions</h2>
+    <p>GATS is the City of Ottawa's enterprise geospatial unit. It owns the City's spatial data, analytics, reality capture and digital twin work, and builds the geospatial tools other departments use to plan, manage infrastructure and make decisions for Canada's capital.</p>
+    <p>My first term, as a GIS Assistant, was about learning that world. For this term the City brought me back into a role built around <strong>AI, machine learning, computer vision and software development</strong>: researching emerging tech, building pipelines and integrations, and shipping tools to teams across the organization.</p>
+
+    <figure class="employer-logo">
+      <img src="images/ottawa-logo.png" alt="City of Ottawa logo" loading="lazy">
+    </figure>
+
+    <div class="fact-grid">
+      <div class="fact"><strong>2nd</strong><span>Consecutive term</span></div>
+      <div class="fact"><strong>11</strong><span>Legacy CAD districts in my pipeline</span></div>
+      <div class="fact"><strong>6+</strong><span>Concurrent workstreams</span></div>
+      <div class="fact"><strong>4</strong><span>Partner teams supported</span></div>
+    </div>
+    <div class="chips" aria-label="Main tools this term">
+      <span>Python</span><span>geopandas</span><span>GeoPackage / FGDB</span><span>MicroStation DGN</span><span>REST APIs</span><span>YOLO</span><span>SAM3</span><span>Roboflow</span><span>LiDAR</span><span>LLM evaluation</span>
+    </div>
+  </section>
+
+  <!-- ================= GOALS ================= -->
+  <section class="section" id="goals">
+    <span class="eyebrow">Layer 02 — Goals</span>
+    <h2>What I Set Out to Do</h2>
+    <p>I set five learning goals at the start of the term. The role turned out to be more technical than the goals assumed, so in most cases I didn't just meet them, I outgrew them.</p>
+
+    <div class="goal-list">
+      <div class="goal">
+        <div class="g-cat"><b>01</b>Technological Literacy</div>
+        <div>
+          <h3>Expand and optimize my Python workflows</h3>
+          <p>I went from refining scripts to building full pipelines covering ETL, computer vision and API integration. I kept them modular and testable, and moved them onto shared server infrastructure with versioning and backups.</p>
+          <span class="met over">Exceeded</span>
+        </div>
+      </div>
+      <div class="goal">
+        <div class="g-cat"><b>02</b>Problem Solving</div>
+        <div>
+          <h3>Own data quality and find root causes</h3>
+          <p>I took on problems with no standard fix: reconciling conflicting sources, sorting system failures into actionable categories, and running feasibility tests early enough to save the team from dead ends.</p>
+          <span class="met over">Exceeded</span>
+        </div>
+      </div>
+      <div class="goal">
+        <div class="g-cat"><b>03</b>Written Communication</div>
+        <div>
+          <h3>Documentation anyone can follow</h3>
+          <p>I treated documentation as part of every deliverable: handover-ready project packages, technical docs, and findings written for both technical and non-technical readers.</p>
+          <span class="met">Met</span>
+        </div>
+      </div>
+      <div class="goal">
+        <div class="g-cat"><b>04</b>Teamwork</div>
+        <div>
+          <h3>Become a collaborator, not just a contributor</h3>
+          <p>I led training sessions so a partner team could adopt my work, demoed to stakeholders who came back with follow-up requests, and kept several cross-team projects moving at once.</p>
+          <span class="met">Met</span>
+        </div>
+      </div>
+      <div class="goal">
+        <div class="g-cat"><b>05</b>Information Literacy</div>
+        <div>
+          <h3>Understand municipal data well enough to work on my own</h3>
+          <p>I learned to read legacy CAD records, planning by-laws, AR field data and enterprise spatial layers, often with incomplete documentation, and to validate them on my own.</p>
+          <span class="met over">Exceeded</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PROJECTS ================= -->
+  <section class="section" id="projects">
+    <span class="eyebrow">Layer 03 — The Work</span>
+    <h2>What I Built</h2>
+    <p>Six workstreams, ranging from a production-scale data migration to research that ended with an honest "no." Two of them are interactive below, so try them out.</p>
+
+    <div class="project-list">
+
+      <!-- 1. STREETLIGHT -->
+      <article class="project flagship">
+        <div class="p-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M8 21V6a3 3 0 013-3h5"/><path d="M14 3h5l-1.5 3h-2z"/><path d="M5 21h6"/><path d="M16.5 8.5l1 1.5M18.5 7l1.5.5" stroke-linecap="round"/></svg>
+        </div>
+        <div class="p-body">
+          <span class="layer-tag">Layer 03.1 — Data Engineering <span class="flag-badge">Flagship</span></span>
+          <h3>Migrating the City's Streetlights from CAD to GIS</h3>
+          <p>Ottawa's whole streetlighting network (poles, fixtures, ducts and the symbols that tie them together) lives in decades-old MicroStation drawings that only CAD can open. I built the Python ETL pipeline that turns it into a real geodatabase. It decodes the CAD symbology into typed assets, reconciles it against the master attribute spreadsheets, rebuilds the network so a duct knows which pole it feeds, and exports clean GeoPackage and file geodatabase outputs.</p>
+          <div class="p-stats">
+            <div><b>11</b><span>Legacy DGN districts</span></div>
+            <div><b>2</b><span>Sources reconciled</span></div>
+            <div><b>3</b><span>Pipeline stages</span></div>
+            <div><b>✓</b><span>Live team demo</span></div>
+          </div>
+          <p>I worked alongside the process lead and the lighting subject matter experts, and demoed it live to the lighting team. They asked for the outputs to review themselves and a clean project for handover, and that's now the starting point for the City's authoritative lighting inventory.</p>
+          <div class="tag-row"><span>Python</span><span>geopandas</span><span>ETL</span><span>MicroStation DGN</span><span>GeoPackage</span><span>Network topology</span><span>CRS handling</span></div>
+
+          <div class="cadgis" data-view="cad" id="cadgis">
+            <div class="cadgis-bar">
+              <span class="title">Try it: same block, two worlds</span>
+              <div class="seg" role="group" aria-label="Switch view">
+                <button type="button" data-v="cad" aria-pressed="true">CAD drawing</button>
+                <button type="button" data-v="gis" aria-pressed="false">GIS output</button>
+              </div>
+            </div>
+            <div class="cadgis-stage">
+              <svg viewBox="0 0 640 340" role="img" aria-label="Illustration of a street block shown first as a CAD drawing and then as GIS features">
+                <!-- backgrounds -->
+                <rect width="640" height="340" fill="#E9EEEA"/>
+                <rect class="bg-cad" width="640" height="340" fill="#0B0F12"/>
+                <!-- GIS basemap -->
+                <g class="layer-gis">
+                  <rect x="0" y="120" width="640" height="46" fill="#FFFFFF"/>
+                  <rect x="300" y="0" width="46" height="340" fill="#FFFFFF"/>
+                  <rect x="18" y="18" width="260" height="88" fill="#DCE5DE"/><rect x="368" y="18" width="254" height="88" fill="#DCE5DE"/>
+                  <rect x="18" y="182" width="260" height="140" fill="#DCE5DE"/><rect x="368" y="182" width="254" height="140" fill="#DCE5DE"/>
+                  <text x="150" y="148" font-family="JetBrains Mono" font-size="10" fill="#8CA098" text-anchor="middle">ELM ST</text>
+                  <text x="323" y="250" font-family="JetBrains Mono" font-size="10" fill="#8CA098" text-anchor="middle" transform="rotate(-90 323 250)">BIRCH AVE</text>
+                </g>
+                <!-- CAD linework -->
+                <g class="layer-cad" fill="none" stroke-width="1">
+                  <path d="M0 120H300M346 120H640M0 166H300M346 166H640M300 0V120M346 0V120M300 166V340M346 166V340" stroke="#E6E6E6"/>
+                  <path d="M60 112 H250 M400 112 H580 M60 112 V250 M250 112 V250 M580 112 V250" stroke="#E0B33B" stroke-dasharray="7 4"/>
+                  <path d="M250 112 H400" stroke="#E0B33B" stroke-dasharray="7 4"/>
+                  <!-- pole cells -->
+                  <g stroke="#39D0E6">
+                    <circle cx="60" cy="112" r="6"/><path d="M54 112h12M60 106v12"/>
+                    <circle cx="250" cy="112" r="6"/><path d="M244 112h12M250 106v12"/>
+                    <circle cx="400" cy="112" r="6"/><path d="M394 112h12M400 106v12"/>
+                    <circle cx="580" cy="112" r="6"/><path d="M574 112h12M580 106v12"/>
+                    <circle cx="60" cy="250" r="6"/><path d="M54 250h12M60 244v12"/>
+                    <circle cx="250" cy="250" r="6"/><path d="M244 250h12M250 244v12"/>
+                    <circle cx="580" cy="250" r="6"/><path d="M574 250h12M580 244v12"/>
+                  </g>
+                  <!-- triangles (feed points) -->
+                  <path d="M170 104 l7 -12 l7 12z M480 104 l7 -12 l7 12z" stroke="#E64A6B"/>
+                  <!-- text -->
+                  <g fill="#E6E6E6" stroke="none" font-family="JetBrains Mono" font-size="9">
+                    <text x="66" y="104">JU</text><text x="256" y="104">P-14</text><text x="406" y="104">JU</text><text x="586" y="104">P-17</text>
+                    <text x="66" y="266">P-21</text><text x="256" y="266">JU</text><text x="586" y="266">P-23</text>
+                    <text x="166" y="86">F</text><text x="476" y="86">F</text>
+                    <text x="12" y="330" fill="#6F857D">SLMR_KANATA.dgn · level 12 · cell STLT_P</text>
+                  </g>
+                </g>
+                <!-- GIS features -->
+                <g class="layer-gis">
+                  <g stroke="#2F6E64" stroke-width="3.2" stroke-linecap="round" fill="none">
+                    <path class="feat" data-kind="duct" data-id="D-0412" d="M60 112 H250"/>
+                    <path class="feat" data-kind="duct" data-id="D-0413" d="M250 112 H400"/>
+                    <path class="feat" data-kind="duct" data-id="D-0414" d="M400 112 H580"/>
+                    <path class="feat" data-kind="duct" data-id="D-0415" d="M60 112 V250"/>
+                    <path class="feat" data-kind="duct" data-id="D-0416" d="M250 112 V250"/>
+                    <path class="feat" data-kind="duct" data-id="D-0417" d="M580 112 V250"/>
+                  </g>
+                  <g stroke="#FFFFFF" stroke-width="2">
+                    <circle class="feat" data-kind="pole" data-id="JU-1" data-ju="1" cx="60" cy="112" r="8" fill="#1E4B44"/>
+                    <circle class="feat" data-kind="pole" data-id="P-14" cx="250" cy="112" r="8" fill="#E07B39"/>
+                    <circle class="feat" data-kind="pole" data-id="JU-2" data-ju="1" cx="400" cy="112" r="8" fill="#1E4B44"/>
+                    <circle class="feat" data-kind="pole" data-id="P-17" cx="580" cy="112" r="8" fill="#E07B39"/>
+                    <circle class="feat" data-kind="pole" data-id="P-21" cx="60" cy="250" r="8" fill="#E07B39"/>
+                    <circle class="feat" data-kind="pole" data-id="JU-3" data-ju="1" cx="250" cy="250" r="8" fill="#1E4B44"/>
+                    <circle class="feat" data-kind="pole" data-id="P-23" cx="580" cy="250" r="8" fill="#E07B39"/>
+                    <path class="feat" data-kind="feed" data-id="F-07" d="M170 106 l8 -14 l8 14z" fill="#C2410C"/>
+                    <path class="feat" data-kind="feed" data-id="F-08" d="M480 106 l8 -14 l8 14z" fill="#C2410C"/>
+                  </g>
+                </g>
+              </svg>
+              <div class="attr-card" id="attr-card" aria-live="polite"><div class="attr-empty" id="attr-empty">Attribute table<br><br>In the CAD drawing, a pole is just a circle, a cross and a text label. Switch to GIS output and click any feature to see the data the pipeline pulls out.</div><h4 id="attr-title">Feature</h4><table id="attr-table"></table></div>
+            </div>
+            <div class="cadgis-hint" id="cadgis-hint">Illustrative example, not real City data. Switch to <b>GIS output</b>, then click a pole, duct or feed triangle.</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 2. DATA CATALOG / vGIS -->
+      <article class="project">
+        <div class="p-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6"/><path d="M5 11.5v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6"/></svg>
+        </div>
+        <div class="p-body">
+          <span class="layer-tag">Layer 03.2 — Integration &amp; AR</span>
+          <h3>Plugging Live AR Field Data into the City's Data Catalog</h3>
+          <p>The City uses vGIS to collect infrastructure data in the field with augmented reality, but that data sat in its own silo. I evaluated the vGIS external API end to end (authentication, projects, scans, placemarks, imagery and asynchronous KMZ/LAS exports), then built the Python ingestion tooling that feeds it into an internal Data Catalog app I worked on with the GATS team. Field-captured lines, points, image popups, pipeline run history and timeseries views now sit next to the rest of the City's data, where anyone can find and preview them.</p>
+          <div class="tag-row"><span>REST API</span><span>Python</span><span>Async exports</span><span>AR / vGIS</span><span>Data catalog</span></div>
+
+          <figure class="flow">
+            <svg viewBox="0 0 640 170" role="img" aria-label="Data flow: vGIS API to Python ingestion to Data Catalog, which shows lines, points, image popups, run history and timeseries">
+              <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#54655F"/></marker></defs>
+              <rect x="10" y="55" width="130" height="60" fill="#0F2027"/>
+              <text x="75" y="81" fill="#FBFCFA" font-size="12" text-anchor="middle">vGIS API</text>
+              <text x="75" y="99" fill="#9FB3AC" font-size="9.5" text-anchor="middle">AR field capture</text>
+              <rect x="230" y="55" width="150" height="60" fill="#FBFCFA" stroke="#E07B39" stroke-width="1.5"/>
+              <text x="305" y="81" fill="#0F2027" font-size="12" text-anchor="middle">Ingestion tooling</text>
+              <text x="305" y="99" fill="#C2410C" font-size="9.5" text-anchor="middle">what I built</text>
+              <rect x="470" y="55" width="160" height="60" fill="#1E4B44"/>
+              <text x="550" y="81" fill="#FBFCFA" font-size="12" text-anchor="middle">Data Catalog</text>
+              <text x="550" y="99" fill="#BFD3CC" font-size="9.5" text-anchor="middle">discover · preview</text>
+              <path id="f1" d="M140 85 H228" stroke="#54655F" stroke-width="1.2" marker-end="url(#arr)"/>
+              <path id="f2" d="M380 85 H468" stroke="#54655F" stroke-width="1.2" marker-end="url(#arr)"/>
+              <circle class="flow-dot" r="3.5"><animateMotion dur="2.4s" repeatCount="indefinite" path="M140 85 H228"/></circle>
+              <circle class="flow-dot" r="3.5"><animateMotion dur="2.4s" begin="1.2s" repeatCount="indefinite" path="M380 85 H468"/></circle>
+              <g font-size="9.5" fill="#54655F" text-anchor="middle">
+                <text x="75" y="140">projects · scans</text><text x="75" y="154">placemarks · KMZ/LAS</text>
+                <text x="305" y="140">auth · paging · async</text><text x="305" y="154">exports · normalize</text>
+                <text x="550" y="140">lines · points · image popups</text><text x="550" y="154">run history · timeseries</text>
+              </g>
+              <text x="75" y="35" font-size="9.5" fill="#54655F" text-anchor="middle">SOURCE</text>
+              <text x="305" y="35" font-size="9.5" fill="#54655F" text-anchor="middle">PIPELINE</text>
+              <text x="550" y="35" font-size="9.5" fill="#54655F" text-anchor="middle">DESTINATION</text>
+            </svg>
+          </figure>
+        </div>
+      </article>
+
+      <!-- 3. LIDAR FIT -->
+      <article class="project">
+        <div class="p-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M8.5 3h7l5 5v7l-5 5h-7l-5-5V8z"/><circle cx="9" cy="10" r=".7" fill="currentColor" stroke="none"/><circle cx="13" cy="8" r=".7" fill="currentColor" stroke="none"/><circle cx="15" cy="13" r=".7" fill="currentColor" stroke="none"/><circle cx="10" cy="15" r=".7" fill="currentColor" stroke="none"/></svg>
+        </div>
+        <div class="p-body">
+          <span class="layer-tag">Layer 03.3 — LiDAR &amp; 3D</span>
+          <h3>Using Geometry to Verify What the AI Sees</h3>
+          <p>Vision models can say "there's a sign here," but not exactly where it is or how it's oriented. I prototyped a verification step that takes a detection and fits candidate polygons of known real-world sign dimensions to the LiDAR points around it, keeping the best fit. The result was 3D interactive demos that confirmed a stop sign's position from geometry alone. The decision-maker's verdict was "worked really well," and the approach is now being extended to 3D pole models and tilt and lean detection.</p>
+          <div class="tag-row"><span>LiDAR</span><span>Point clouds</span><span>Geometric fitting</span><span>3D visualization</span><span>Sensor fusion</span></div>
+
+          <figure class="fitbox" id="fitbox">
+            <svg viewBox="0 0 320 260" role="img" aria-label="Illustration of candidate shapes being fitted to a cloud of LiDAR points shaped like an octagonal sign">
+              <g id="fit-points"></g>
+              <path id="fit-shape" fill="none" stroke="#E07B39" stroke-width="2" d=""/>
+              <text x="12" y="20" font-family="JetBrains Mono" font-size="9" fill="#6F857D">LiDAR returns around one detection (illustrative)</text>
+            </svg>
+            <div class="fit-side">
+              <span class="k">Candidate templates · fit score</span>
+              <div id="cand-list"></div>
+              <button type="button" id="fit-replay">↻ Replay fit</button>
+            </div>
+            <figcaption>Each template comes from the small set of standard sign sizes, so the search stays tiny and the result is confident.</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <!-- 4. TRAFFIC CV -->
+      <article class="project">
+        <div class="p-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><circle cx="12" cy="6.3" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="9" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="11.7" r="1" fill="currentColor" stroke="none"/><path d="M12 15v6M8 21h8"/></svg>
+        </div>
+        <div class="p-body">
+          <span class="layer-tag">Layer 03.4 — Computer Vision · Phase 2</span>
+          <h3>Traffic Signal Detection, from Prototype to Platform</h3>
+          <p>I picked up the traffic signal detection work from last term and pushed it toward something a team can rely on. I expanded it to multi-use poles and six signal-head classes, labeled complex intersections, and ran new training and live test cycles with promising results. I also benchmarked Meta's SAM3 segmentation model on Ottawa traffic video and proposed a two-stage SAM3 + lightweight classifier architecture as the next step. Then I moved the whole codebase onto shared server infrastructure and ran training sessions so the City's Traffic team could work with the results themselves.</p>
+          <div class="tag-row"><span>YOLO</span><span>SAM3</span><span>Roboflow</span><span>Model evaluation</span><span>Server deployment</span><span>Stakeholder training</span></div>
+          <figure class="p-media">
+            <img src="images/cv-panorama.jpg" alt="Panoramic street image with detected traffic-signal assets outlined and labelled" loading="lazy">
+            <figcaption>Detection output on a real Ottawa intersection, the base Phase 2 builds on.</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <!-- 5. CHATBOT -->
+      <article class="project">
+        <div class="p-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4V5z"/><path d="M8 9h8M8 12.5h5" stroke-linecap="round"/></svg>
+        </div>
+        <div class="p-body">
+          <span class="layer-tag">Layer 03.5 — LLM Evaluation</span>
+          <h3>Getting a Zoning By-law Chatbot Ready for Real Use</h3>
+          <p>I continued as QA lead on the City's zoning by-law chatbot, testing it against the current by-law and its proposed replacement. I sorted failures into retrieval, consistency and processing errors so the team knew exactly what to fix. I also validated the move to a new web-scraping version, tracked behaviour across releases and ran tester check-ins. The chatbot is now in internal use at the City.</p>
+          <div class="tag-row"><span>LLM evaluation</span><span>RAG / retrieval</span><span>Regression testing</span><span>Web scraping</span></div>
+          <figure class="p-media p-media-narrow">
+            <img src="images/chatbot-screenshot.png" alt="Zoning By-law Chatbot interface answering a question about garden suites" loading="lazy">
+            <figcaption>The by-law chatbot, now in internal use.</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <!-- 6. FEASIBILITY -->
+      <article class="project">
+        <div class="p-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21" stroke-linecap="round"/><path d="M8 10.5h5" stroke-linecap="round"/></svg>
+        </div>
+        <div class="p-body">
+          <span class="layer-tag">Layer 03.6 — Research &amp; Feasibility</span>
+          <h3>Knowing When to Say "No"</h3>
+          <p>Not every idea should become a product, and finding that out early is worth a lot. I ran two research spikes to a clear verdict before the City put real engineering time into them.</p>
+          <div class="stop-grid">
+            <div class="stop-card">
+              <span class="verdict">Verdict: not feasible</span>
+              <h4>Bell box detection</h4>
+              <p>Small green utility boxes that blend into grass. I used Bell's own design drawings as ground truth to measure how many were actually visible in mobile mapping imagery, before building any detector.</p>
+            </div>
+            <div class="stop-card">
+              <span class="verdict">Verdict: not viable yet</span>
+              <h4>Street tree segmentation</h4>
+              <p>I designed geometric tests to separate trees from poles and hedges in LiDAR. They scored 10/10 on clean synthetic cases, but failed on real-world edge cases.</p>
+            </div>
+          </div>
+          <div class="tag-row"><span>Experimental design</span><span>Ground truth</span><span>Risk reduction</span></div>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ================= GROWTH ================= -->
+  <section class="section" id="growth">
+    <span class="eyebrow">Layer 04 — Term 1 → Term 2</span>
+    <h2>Eight Months, Two Roles</h2>
+    <p>Put side by side, the two terms show the shift: from learning how the City's data works to building the systems it runs on.</p>
+
+    <div class="timeline" aria-hidden="true">
+      <div class="tl-months"><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div>
+      <div class="tl-track"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>
+      <div class="tl-labels"><span>Summer · GIS Assistant</span><span>Fall · Geospatial Intelligence &amp; AI</span></div>
+    </div>
+
+    <div class="compare">
+      <div>
+        <h3><i style="background:var(--summer)"></i>Summer 2026</h3>
+        <ul>
+          <li><b>Mode</b>Learning the stack, executing scoped tasks</li>
+          <li><b>Scale</b>Single scripts and models</li>
+          <li><b>Audience</b>My own team</li>
+          <li><b>Data</b>Curated imagery and layers</li>
+          <li><b>Win</b>Shipping a working model</li>
+        </ul>
+      </div>
+      <div>
+        <h3><i style="background:var(--flag)"></i>Fall 2026</h3>
+        <ul>
+          <li><b>Mode</b>Owning problems from first prototype to handover</li>
+          <li><b>Scale</b>Multi-stage pipelines and system integrations</li>
+          <li><b>Audience</b>Partner teams and senior stakeholders</li>
+          <li><b>Data</b>Legacy CAD, live APIs, LiDAR, by-laws</li>
+          <li><b>Win</b>Another team taking my work and running with it</li>
+        </ul>
+      </div>
+    </div>
+    <a class="summer-link" href="https://github.com/ArkeshJ/summer2026-coop-report">← Read the Summer 2026 report</a>
+  </section>
+
+  <!-- ================= BEYOND ================= -->
+  <section class="section" id="beyond">
+    <span class="eyebrow">Layer 05 — Beyond the Desk</span>
+    <h2>Outside the 9-to-5</h2>
+    <p>The work term was only part of it. Outside the office I kept building, competing and helping run student tech communities.</p>
+    <div class="beyond-grid">
+      <div class="b-card">
+        <span class="eyebrow">Organizer</span>
+        <h3>Hack the Hill</h3>
+        <p>Helped organize Hack the Hill, a hackathon that brings student builders together for a weekend of shipping projects.</p>
+        <div class="tag-row"><span>Event ops</span><span>Leadership</span></div>
+      </div>
+      <div class="b-card">
+        <span class="eyebrow">Club Team</span>
+        <h3>Cyber Club</h3>
+        <p>Held a role on the university Cyber Club team, helping run a community for students interested in security.</p>
+        <div class="tag-row"><span>Security</span><span>Community</span></div>
+      </div>
+      <div class="b-card">
+        <span class="eyebrow">Competitor</span>
+        <h3>Hackathons</h3>
+        <p>Regular hackathon competitor, taking ideas from zero to working projects in a weekend, from algorithmic bots to AI and full-stack apps.</p>
+        <div class="tag-row"><span>Rapid prototyping</span><span>Teamwork</span><span>Python</span></div>
+      </div>
+      <div class="b-card">
+        <span class="eyebrow">Certification</span>
+        <h3>Advanced Drone Pilot Licence</h3>
+        <p>Passed the exams for an Advanced Drone Pilot Licence and completed hands-on field flight training for aerial spatial data capture.</p>
+        <div class="tag-row"><span>Aerial survey</span><span>Reality capture</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= REFLECTIONS ================= -->
+  <section class="section" id="reflections">
+    <span class="eyebrow">Layer 06 — Reflections</span>
+    <h2>Conclusions</h2>
+    <p class="pull">Last term I proved I could build things that work. This term I proved I could build things other people depend on.</p>
+    <p>The biggest change was ownership. I wasn't handed finished specs. I was handed problems: a city's worth of legacy drawings, an API nobody had connected yet, a hunch about LiDAR geometry. Each time, I took it from a rough idea to something a real team could use, review or decide on.</p>
+    <p>I also learned to value the "no" as much as the "yes." Shutting down an infeasible idea early, with evidence, is as valuable to a city as shipping a feature, and it takes the same rigour.</p>
+    <p>I'm leaving with stronger engineering habits, a real understanding of how municipal data is structured, and the confidence to own a technical problem from start to finish.</p>
+  </section>
+
+  <!-- ================= THANKS ================= -->
+  <section class="section" id="acknowledgments">
+    <span class="eyebrow">Layer 07 — Thank You</span>
+    <h2>Acknowledgments</h2>
+    <p>Thank you to <span class="ack-names">Peter</span> for scoping ambitious problems and always pushing for the simplest version that works. Thank you to <span class="ack-names">Stuart</span> and <span class="ack-names">Darren</span> for a great partnership on the streetlight migration, to <span class="ack-names">Charvi</span> for guidance on the computer vision work, to <span class="ack-names">Haorui</span> for building the Data Catalog with me, to <span class="ack-names">Tom</span> for his help on the by-law chatbot, and to <span class="ack-names">Randal</span> for his support throughout the term. And thank you to the whole GATS team for bringing me back for a second term.</p>
+  </section>
+
+  <footer>
+    <span>Co-op Student, Geospatial Intelligence &amp; AI Solutions — City of Ottawa</span>
+    <span>Work Term Report · Fall 2026</span>
+  </footer>
+
+</main>
+
+<script>
+(function(){
+  /* ---- nav ---- */
+  var items = Array.prototype.slice.call(document.querySelectorAll('.layer-item'));
+  var sections = items.map(function(it){ return document.querySelector(it.getAttribute('data-target')); });
+  items.forEach(function(it){
+    it.addEventListener('click', function(){
+      var t = document.querySelector(it.getAttribute('data-target'));
+      if(t) t.scrollIntoView({behavior:'smooth', block:'start'});
+    });
+  });
+  if('IntersectionObserver' in window){
+    var ro = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting) e.target.classList.add('in-view'); }); }, {threshold:.08});
+    document.querySelectorAll('.section').forEach(function(s){ ro.observe(s); });
+    var no = new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        var i = sections.indexOf(e.target); if(i<0) return;
+        if(e.isIntersecting){ items.forEach(function(x){ x.classList.remove('active'); }); items[i].classList.add('active'); }
+      });
+    }, {threshold:0, rootMargin:'-35% 0px -60% 0px'});
+    sections.forEach(function(s){ if(s) no.observe(s); });
+  } else {
+    document.querySelectorAll('.section').forEach(function(s){ s.classList.add('in-view'); });
+  }
+
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent){ var n=document.createElementNS(NS,tag); for(var k in attrs) n.setAttribute(k, attrs[k]); if(parent) parent.appendChild(n); return n; }
+
+  /* ---- hero grid + nodes ---- */
+  var g = document.getElementById('hero-grid');
+  for(var x=0;x<=800;x+=50) el('line',{x1:x,y1:0,x2:x,y2:800,'class':'grid-line'},g);
+  for(var y=0;y<=800;y+=50) el('line',{x1:0,y1:y,x2:800,y2:y,'class':'grid-line'},g);
+  var nodes=[[60,690],[210,560],[330,590],[420,450],[560,470],[640,320],[760,260],[250,410],[600,600],[560,180],[700,120]];
+  var ng=document.getElementById('hero-nodes');
+  nodes.forEach(function(p,i){ el('circle',{cx:p[0],cy:p[1],r:i%3===0?5:3.5,'class':'net-node'+(i%2?' pulse':''),style:'animation-delay:'+(i*0.4)+'s'},ng); });
+
+  /* ---- CAD -> GIS widget ---- */
+  var box=document.getElementById('cadgis'), card=document.getElementById('attr-card'),
+      title=document.getElementById('attr-title'), table=document.getElementById('attr-table');
+  box.querySelectorAll('.seg button').forEach(function(b){
+    b.addEventListener('click', function(){
+      box.setAttribute('data-view', b.dataset.v);
+      box.querySelectorAll('.seg button').forEach(function(o){ o.setAttribute('aria-pressed', o===b?'true':'false'); });
+      if(b.dataset.v==='cad'){ card.classList.remove('show'); clearSel(); }
+    });
+  });
+  function clearSel(){ box.querySelectorAll('.feat.sel').forEach(function(f){ f.classList.remove('sel'); }); }
+  var conn = { 'D-0412':['JU-1','P-14'], 'D-0413':['P-14','JU-2'], 'D-0414':['JU-2','P-17'], 'D-0415':['JU-1','P-21'], 'D-0416':['P-14','JU-3'], 'D-0417':['P-17','P-23'] };
+  function rowsFor(f){
+    var id=f.dataset.id, k=f.dataset.kind;
+    if(k==='pole') return [['asset_type', f.dataset.ju?'Joint-use pole':'Streetlight pole'],['asset_id',id],['status','Existing'],['source_cell','STLT_P'],['district','Kanata'],['ducts', Object.keys(conn).filter(function(d){ return conn[d].indexOf(id)>-1; }).join(', ')]];
+    if(k==='duct') return [['asset_type','Underground duct'],['asset_id',id],['from_pole',conn[id][0]],['to_pole',conn[id][1]],['fed_by', (id==='D-0414'||id==='D-0417')?'F-08':'F-07'],['source_level','12']];
+    return [['asset_type','Feed point'],['asset_id',id],['symbol','Triangle (legend)'],['serves', id==='F-07'?'D-0412, D-0413, D-0415, D-0416':'D-0414, D-0417'],['status','Existing']];
+  }
+  box.querySelectorAll('.feat').forEach(function(f){
+    f.addEventListener('click', function(ev){
+      ev.stopPropagation(); clearSel(); f.classList.add('sel');
+      title.textContent = f.dataset.id;
+      table.innerHTML = rowsFor(f).map(function(r){ return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>'; }).join('');
+      card.classList.add('show');
+    });
+  });
+  box.querySelector('.cadgis-stage svg').addEventListener('click', function(){ card.classList.remove('show'); clearSel(); });
+
+  /* ---- LiDAR fit widget ---- */
+  var cx=160, cy=118;
+  function poly(n, r, rot){ var p=[]; for(var i=0;i<n;i++){ var a=rot+i*2*Math.PI/n; p.push([cx+r*Math.cos(a), cy+r*Math.sin(a)]); } return p; }
+  function pathOf(pts){ return 'M'+pts.map(function(p){ return p[0].toFixed(1)+' '+p[1].toFixed(1); }).join(' L')+' Z'; }
+  function circlePath(r){ return 'M'+(cx-r)+' '+cy+' a'+r+' '+r+' 0 1 0 '+(2*r)+' 0 a'+r+' '+r+' 0 1 0 '+(-2*r)+' 0'; }
+  var seed=7; function rnd(){ seed=(seed*16807)%2147483647; return seed/2147483647; }
+  var pg=document.getElementById('fit-points'), oct=poly(8,72,Math.PI/8);
+  for(var i=0;i<230;i++){
+    var a=Math.floor(rnd()*8), b=(a+1)%8, t=rnd(), s=0.15+rnd()*0.85;
+    var px=cx+(oct[a][0]-cx)*(1-t)*s+(oct[b][0]-cx)*t*s, py=cy+(oct[a][1]-cy)*(1-t)*s+(oct[b][1]-cy)*t*s;
+    if(rnd()<0.08){ px=cx+(rnd()-0.5)*220; py=cy+(rnd()-0.5)*190; }   // noise / clutter
+    px+=(rnd()-0.5)*5; py+=(rnd()-0.5)*5;
+    el('circle',{cx:px.toFixed(1),cy:py.toFixed(1),r:1.6,fill:'#9FD4C8',opacity:(0.45+rnd()*0.5).toFixed(2)},pg);
+  }
+  for(var j=0;j<14;j++) el('circle',{cx:cx-4+(rnd()-0.5)*6,cy:cy+80+j*6,r:1.6,fill:'#6F857D'},pg); // post
+  var cands=[
+    {n:'Square · 600 mm', d:pathOf(poly(4,64,Math.PI/4)), s:0.58},
+    {n:'Circle · 750 mm', d:circlePath(70), s:0.81},
+    {n:'Octagon · 600 mm', d:pathOf(poly(8,56,Math.PI/8)), s:0.74},
+    {n:'Octagon · 750 mm', d:pathOf(poly(8,72,Math.PI/8)), s:0.96},
+    {n:'Diamond · 750 mm', d:pathOf(poly(4,78,0)), s:0.49}
+  ];
+  var list=document.getElementById('cand-list'), shape=document.getElementById('fit-shape');
+  list.innerHTML=cands.map(function(c,i){ return '<div class="cand" id="cand'+i+'"><span>'+c.n+'</span><span class="bar"><i></i></span></div>'; }).join('');
+  var timer=null, reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function showBest(){
+    var best=3; shape.setAttribute('d', cands[best].d); shape.setAttribute('stroke','#E07B39'); shape.setAttribute('stroke-width','2.4');
+    cands.forEach(function(c,i){ var r=document.getElementById('cand'+i); r.classList.remove('now'); r.classList.toggle('best', i===best); r.querySelector('i').style.width=(c.s*100)+'%'; });
+  }
+  function run(){
+    clearInterval(timer); var k=0;
+    cands.forEach(function(c,i){ var r=document.getElementById('cand'+i); r.className='cand'; r.querySelector('i').style.width='0'; });
+    if(reduced){ showBest(); return; }
+    function step(){
+      if(k>0) document.getElementById('cand'+(k-1)).classList.remove('now');
+      if(k>=cands.length){ clearInterval(timer); showBest(); return; }
+      var r=document.getElementById('cand'+k); r.classList.add('now'); r.querySelector('i').style.width=(cands[k].s*100)+'%';
+      shape.setAttribute('d', cands[k].d); shape.setAttribute('stroke','#9FB3AC'); shape.setAttribute('stroke-width','1.6');
+      k++;
+    }
+    step(); timer=setInterval(step, 900);
+  }
+  document.getElementById('fit-replay').addEventListener('click', run);
+  var fb=document.getElementById('fitbox'), started=false;
+  if('IntersectionObserver' in window){
+    new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting && !started){ started=true; run(); } }); }, {threshold:.4}).observe(fb);
+  } else { run(); }
+})();
+</script>
+
+</body>
+</html>
