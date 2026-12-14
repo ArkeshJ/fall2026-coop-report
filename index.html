@@ -178,6 +178,8 @@
   .layer-tag{ font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--flag); display:block; margin-bottom:6px; }
   .p-body h3{ font-size:1.32rem; margin-bottom:10px; }
   .p-body p{ color:var(--ink-soft); margin-bottom:14px; }
+  .unlock{ border-left:3px solid var(--flag); background:var(--white); padding:12px 16px; }
+  .unlock strong{ color:#C2410C; }
   .tag-row{ display:flex; flex-wrap:wrap; gap:8px; }
   .tag-row span{ font-family:var(--mono); font-size:11px; color:var(--slate); border:1px solid var(--line); padding:4px 9px; background:var(--white); }
   .flag-badge{ display:inline-block; font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; background:var(--flag); color:var(--white); padding:3px 8px; margin-left:8px; vertical-align:middle; }
@@ -449,6 +451,7 @@
             <div><b>✓</b><span>Live team demo</span></div>
           </div>
           <p>I worked alongside the process lead and the lighting subject matter experts, and demoed it live to the lighting team. They asked for the outputs to review themselves and a clean project for handover, and that's now the starting point for the City's authoritative lighting inventory.</p>
+          <p class="unlock"><strong>What it unlocks:</strong> once every pole, fixture and duct has an ID, a location and links to the network, the City's georeferenced mobile mapping runs can be checked against it automatically. A detection from street imagery snaps to a known asset, and anything that doesn't match gets flagged as missing, moved or new. No more cross-checking drawings by hand.</p>
           <div class="tag-row"><span>Python</span><span>geopandas</span><span>ETL</span><span>MicroStation DGN</span><span>GeoPackage</span><span>Network topology</span><span>CRS handling</span></div>
 
           <div class="cadgis" data-view="cad" id="cadgis">
